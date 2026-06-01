@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useParams, notFound } from "next/navigation";
 import { useEffect, useState } from "react";
-import { RECIPES, starsHtml } from "@/lib/data";
+import { starsHtml } from "@/lib/data";
 import { getRecipe } from "@/lib/api";
 import { getMyRecipes } from "@/lib/store";
 import Footer from "@/components/Footer";
@@ -26,7 +26,7 @@ export default function RecipeDetailPage() {
       }
 
       // Fallback
-      const all = [...RECIPES, ...getMyRecipes()];
+      const all = getMyRecipes();
       const found = all.find((r) => (r._id || String(r.id)) === String(id) || r.id === Number(id));
       setRecipe(found ?? null);
     }
