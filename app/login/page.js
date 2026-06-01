@@ -47,11 +47,17 @@ export default function LoginPage() {
             value={email} onChange={(e) => setEmail(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleLogin()} />
         </div>
-        <div className="mb-6">
+        <div className="mb-4">
           <label className={labelClass}>Password</label>
           <input type="password" className={inputClass} placeholder="••••••••"
             value={pass} onChange={(e) => setPass(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleLogin()} />
+        </div>
+
+        <div className="flex justify-end mb-6">
+          <Link href="/forgot-password" className="text-xs text-terracotta hover:underline font-medium">
+            Forgot password?
+          </Link>
         </div>
 
         <button
