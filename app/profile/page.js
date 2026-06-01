@@ -55,7 +55,7 @@ export default function ProfilePage() {
       try {
         // Fetch My Recipes
         const res = await fetch(
-          `http://localhost:5001/api/v1/recipes?creator=${u._id}`,
+          ` https://recipe-sharing-backend-rl7e.onrender.com/api/v1/recipes?creator=${u._id}`,
           {
             headers: {
               ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
@@ -74,7 +74,7 @@ export default function ProfilePage() {
         // If admin, fetch All Recipes
         if (u.role === "admin") {
           const allRes = await fetch(
-            `http://localhost:5001/api/v1/recipes`,
+            ` https://recipe-sharing-backend-rl7e.onrender.com/api/v1/recipes`,
             {
               headers: {
                 ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
