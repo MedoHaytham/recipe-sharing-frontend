@@ -10,7 +10,6 @@ import {
   updateMyPassword,
   deleteMe as deleteMeAPI,
   deleteMyRecipe,
-  getRecipes,
   adminDeleteRecipe,
 } from "@/lib/api";
 import RecipeCard from "@/components/RecipeCard";
@@ -24,6 +23,7 @@ export default function ProfilePage() {
   const [allRecipes, setAllRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("profile");
+  const [adminSearch, setAdminSearch] = useState("");
 
   // ── Update Me form state ──
   const [editName, setEditName] = useState("");
@@ -182,7 +182,60 @@ export default function ProfilePage() {
     }
   }
 
-  if (loading) return <div className="p-10 text-muted">Loading…</div>;
+  if (loading)
+    return (
+      <>
+        {/* Skeleton: Profile Header */}
+        <div
+          className="relative px-10 pt-16 pb-20 overflow-hidden"
+          style={{ background: "linear-gradient(135deg, #3b5c3f 0%, #2a4a2e 100%)" }}
+        >
+          <div className="relative flex flex-col items-center text-center">
+            {/* Avatar circle */}
+            <div className="skeltoin w-24 h-24 rounded-full mb-4 opacity-40" />
+            {/* Name */}
+            <div className="skeltoin h-7 w-40 rounded-xl mb-3 opacity-30" />
+            {/* Email */}
+            <div className="skeltoin h-3 w-28 rounded-xl mb-2 opacity-25" />
+            {/* Stats */}
+            <div className="flex gap-10 mt-6">
+              {[1, 2, 3].map((s) => (
+                <div key={s} className="flex flex-col items-center gap-2">
+                  <div className="skeltoin h-8 w-10 rounded-lg opacity-30" />
+                  <div className="skeltoin h-2 w-14 rounded-lg opacity-20" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Skeleton: Tabs + Cards */}
+        <div className="max-w-3xl mx-auto px-6 -mt-6 relative z-10">
+          <div className="bg-white rounded-2xl shadow-xl border border-parchment overflow-hidden p-8">
+            {/* Tab bar skeleton */}
+            <div className="flex gap-3 mb-8">
+              {[1, 2, 3].map((t) => (
+                <div key={t} className="skeltoin h-9 w-28 rounded-xl" />
+              ))}
+            </div>
+            {/* Recipe card skeletons */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              {[1, 2, 3, 4].map((c) => (
+                <div key={c} className="rounded-xl overflow-hidden shadow-md">
+                  <div className="skeltoin h-44 w-full" />
+                  <div className="p-4 space-y-3">
+                    <div className="skeltoin h-5 w-3/4 rounded-lg" />
+                    <div className="skeltoin h-3 w-full rounded-lg" />
+                    <div className="skeltoin h-3 w-1/2 rounded-lg" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="h-16" />
+      </>
+    );
   if (!user) return null;
 
   const initials = (user.name || "User")
@@ -211,7 +264,7 @@ export default function ProfilePage() {
 
   return (
     <>
-      {/* ── Profile Header ── */}
+      {/* Profile Header */}
       <div
         className="relative px-10 pt-16 pb-20 overflow-hidden"
         style={{
@@ -258,7 +311,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* ── Tabs ── */}
+      {/* Tabs */}
       <div className="max-w-3xl mx-auto px-6 -mt-6 relative z-10">
         <div className="bg-white rounded-2xl shadow-xl shadow-black/5 border border-parchment overflow-hidden">
           {/* Tab Buttons */}
@@ -280,7 +333,7 @@ export default function ProfilePage() {
             ))}
           </div>
 
-          {/* ═══════════════════════ TAB: Profile ═══════════════════════ */}
+          {/* TAB: Profile */}
           {activeTab === "profile" && (
             <div className="p-8 animate-[fadeIn_0.3s_ease]">
               <div className="flex items-center gap-3 mb-6">
@@ -341,7 +394,7 @@ export default function ProfilePage() {
             </div>
           )}
 
-          {/* ═══════════════════════ TAB: Recipes ═══════════════════════ */}
+          {/* TAB: Recipes */}
           {activeTab === "recipes" && (
             <div className="p-8 animate-[fadeIn_0.3s_ease]">
               <div className="flex items-center gap-3 mb-6">
@@ -359,7 +412,7 @@ export default function ProfilePage() {
               </div>
 
               {myRecipes.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pb-7 max-h-[500px] overflow-y-auto">
                   {myRecipes.map((r) => (
                     <RecipeCard
                       key={r._id || r.id}
@@ -406,63 +459,111 @@ export default function ProfilePage() {
             </div>
           )}
 
-          {/* ═══════════════════════ TAB: All Recipes (Admin Only) ═══════════════════════ */}
+          {/* TAB: All Recipes (Admin Only) */}
           {activeTab === "all-recipes" && user?.role === "admin" && (
             <div className="p-8 animate-[fadeIn_0.3s_ease]">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-full bg-terracotta/10 flex items-center justify-center text-lg">
-                  🌐
+              <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-terracotta/10 flex items-center justify-center text-lg">
+                    🌐
+                  </div>
+                  <div>
+                    <h3 className="font-playfair text-xl text-ink">
+                      All Recipes
+                    </h3>
+                    <p className="text-xs text-muted">
+                      Manage all recipes in the system (Admin Only)
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-playfair text-xl text-ink">
-                    All Recipes
-                  </h3>
-                  <p className="text-xs text-muted">
-                    Manage all recipes in the system (Admin Only)
-                  </p>
+
+                {/* Search bar */}
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm pointer-events-none">
+                    🔍
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Search recipes…"
+                    value={adminSearch}
+                    onChange={(e) => setAdminSearch(e.target.value)}
+                    className="pl-9 pr-4 py-2 rounded-xl border-[1.5px] border-parchment bg-cream text-ink text-sm
+                               focus:border-terracotta focus:shadow-[0_0_0_3px_rgba(196,98,45,0.12)] focus:bg-white
+                               outline-none transition-all duration-300 w-52"
+                  />
+                  {adminSearch && (
+                    <button
+                      onClick={() => setAdminSearch("")}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink transition-colors text-xs"
+                    >
+                      ✕
+                    </button>
+                  )}
                 </div>
               </div>
 
-              {allRecipes.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  {allRecipes.map((r) => (
-                    <RecipeCard
-                      key={r._id || r.id}
-                      recipe={r}
-                      onDelete={async () => {
-                        if (confirm("Are you sure you want to delete this recipe?")) {
-                          try {
-                            const recipeId = r._id || r.id;
-                            await adminDeleteRecipe(recipeId);
-                            // Remove from allRecipes list
-                            setAllRecipes((prev) =>
-                              prev.filter((item) => (item._id || item.id) !== recipeId)
-                            );
-                            // Also remove from myRecipes if this admin created it
-                            setMyRecipes((prev) =>
-                              prev.filter((item) => (item._id || item.id) !== recipeId)
-                            );
-                            showToast("🗑️ Recipe deleted successfully.");
-                          } catch (err) {
-                            showToast(`❌ ${err.message}`);
-                          }
-                        }
-                      }}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-12">
-                  <div className="text-5xl mb-4">🍽️</div>
-                  <p className="text-muted text-sm">
-                    No recipes exist in the system yet.
-                  </p>
-                </div>
-              )}
+              {(() => {
+                const filtered = allRecipes.filter((r) =>
+                  (r.title || r.name || "").toLowerCase().includes(adminSearch.toLowerCase())
+                );
+                return filtered.length > 0 ? (
+                  <>
+                    {adminSearch && (
+                      <p className="text-xs text-muted mb-3">
+                        Showing {filtered.length} of {allRecipes.length} recipes
+                      </p>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pb-7 max-h-[500px] overflow-y-auto">
+                      {filtered.map((r) => (
+                        <RecipeCard
+                          key={r._id || r.id}
+                          recipe={r}
+                          onDelete={async () => {
+                            if (confirm("Are you sure you want to delete this recipe?")) {
+                              try {
+                                const recipeId = r._id || r.id;
+                                await adminDeleteRecipe(recipeId);
+                                setAllRecipes((prev) =>
+                                  prev.filter((item) => (item._id || item.id) !== recipeId)
+                                );
+                                setMyRecipes((prev) =>
+                                  prev.filter((item) => (item._id || item.id) !== recipeId)
+                                );
+                                showToast("🗑️ Recipe deleted successfully.");
+                              } catch (err) {
+                                showToast(`❌ ${err.message}`);
+                              }
+                            }
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-center py-12">
+                    <div className="text-5xl mb-4">
+                      {adminSearch ? "🔍" : "🍽️"}
+                    </div>
+                    <p className="text-muted text-sm">
+                      {adminSearch
+                        ? `No recipes match "${adminSearch}"`
+                        : "No recipes exist in the system yet."}
+                    </p>
+                    {adminSearch && (
+                      <button
+                        onClick={() => setAdminSearch("")}
+                        className="mt-3 text-xs text-terracotta hover:underline"
+                      >
+                        Clear search
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           )}
 
-          {/* ═══════════════════════ TAB: Security ═══════════════════════ */}
+          {/*  TAB: Security  */}
           {activeTab === "security" && (
             <div className="p-8 animate-[fadeIn_0.3s_ease]">
               <div className="flex items-center gap-3 mb-6">
@@ -523,7 +624,7 @@ export default function ProfilePage() {
             </div>
           )}
 
-          {/* ═══════════════════════ TAB: Account / Danger ═══════════════════════ */}
+          {/* TAB: Account / Danger */}
           {activeTab === "danger" && (
             <div className="p-8 animate-[fadeIn_0.3s_ease]">
               <div className="flex items-center gap-3 mb-6">

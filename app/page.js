@@ -106,7 +106,9 @@ export default function HomePage() {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           {loading ? (
-            <div className="col-span-full text-center text-muted py-6">Loading categories…</div>
+            Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="skeltoin rounded-xl aspect-[1/1.1]" />
+            ))
           ) : categories.length > 0 ? (
             categories.map((cat) => (
               <Link
@@ -143,7 +145,22 @@ export default function HomePage() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {loading ? (
-            <div className="col-span-full text-center text-muted py-6">Loading recipes…</div>
+            Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="bg-white rounded-xl overflow-hidden shadow-md">
+                {/* Image skeleton */}
+                <div className="skeltoin h-48 w-full" />
+                {/* Body skeleton */}
+                <div className="p-5 space-y-3">
+                  <div className="skeltoin h-5 w-3/4 rounded-lg" />
+                  <div className="skeltoin h-3 w-full rounded-lg" />
+                  <div className="skeltoin h-3 w-2/3 rounded-lg" />
+                  <div className="flex justify-between mt-4">
+                    <div className="skeltoin h-3 w-20 rounded-lg" />
+                    <div className="skeltoin h-3 w-12 rounded-lg" />
+                  </div>
+                </div>
+              </div>
+            ))
           ) : recipes.length > 0 ? (
             recipes.slice(0, 3).map((r) => (
               <RecipeCard key={r._id || r.id} recipe={r} />

@@ -123,7 +123,20 @@ function RecipeListContent() {
       {/* Grid */}
       <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 p-10 content-start">
         {loading ? (
-          <p className="col-span-full text-muted py-8">Loading recipes from backend…</p>
+          Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="bg-white rounded-xl overflow-hidden shadow-md">
+              <div className="skeltoin h-48 w-full" />
+              <div className="p-5 space-y-3">
+                <div className="skeltoin h-5 w-3/4 rounded-lg" />
+                <div className="skeltoin h-3 w-full rounded-lg" />
+                <div className="skeltoin h-3 w-2/3 rounded-lg" />
+                <div className="flex justify-between mt-4">
+                  <div className="skeltoin h-3 w-20 rounded-lg" />
+                  <div className="skeltoin h-3 w-12 rounded-lg" />
+                </div>
+              </div>
+            </div>
+          ))
         ) : filtered.length > 0 ? (
           filtered.map((r) => <RecipeCard key={r._id || r.id} recipe={r} />)
         ) : (
@@ -140,7 +153,30 @@ function RecipeListContent() {
 
 export default function RecipesPage() {
   return (
-    <Suspense fallback={<div className="p-10 text-muted">Loading…</div>}>
+    <Suspense
+      fallback={
+        <div className="flex flex-col min-h-[calc(100vh-68px)]">
+          {/* Header skeleton */}
+          <div className="bg-parchment px-10 py-12 pb-8 border-b border-black/7 space-y-3">
+            <div className="skeltoin h-10 w-52 rounded-xl" />
+            <div className="skeltoin h-4 w-32 rounded-lg" />
+          </div>
+          {/* Grid skeleton */}
+          <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 p-10 content-start">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="bg-white rounded-xl overflow-hidden shadow-md">
+                <div className="skeltoin h-48 w-full" />
+                <div className="p-5 space-y-3">
+                  <div className="skeltoin h-5 w-3/4 rounded-lg" />
+                  <div className="skeltoin h-3 w-full rounded-lg" />
+                  <div className="skeltoin h-3 w-2/3 rounded-lg" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      }
+    >
       <RecipeListContent />
     </Suspense>
   );
