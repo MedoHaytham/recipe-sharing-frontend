@@ -11,6 +11,9 @@ import {
   deleteMe as deleteMeAPI,
   deleteMyRecipe,
   adminDeleteRecipe,
+  getAllUsers,
+  updateUserRole,
+  adminDeleteUser,
 } from "@/lib/api";
 import RecipeCard from "@/components/RecipeCard";
 import Footer from "@/components/Footer";
@@ -39,6 +42,12 @@ export default function ProfilePage() {
   // ── Delete account state ──
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  // ── Admin User Management state ──
+  const [allUsers, setAllUsers] = useState([]);
+  const [userSearch, setUserSearch] = useState("");
+  const [updatingUserRole, setUpdatingUserRole] = useState(null);
+  const [deletingUser, setDeletingUser] = useState(null);
 
   // ── Fetch user on mount ──
   useEffect(() => {
@@ -89,6 +98,14 @@ export default function ProfilePage() {
             }
           }
           setAllRecipes(fetchedAll);
+
+          // Fetch all users
+          try {
+            const usersData = await getAllUsers();
+            setAllUsers(usersData || []);
+          } catch (err) {
+            console.warn("Failed to fetch all users:", err);
+          }
         }
       } catch (err) {
         console.warn("Failed to fetch recipes from backend for profile:", err);
@@ -100,7 +117,7 @@ export default function ProfilePage() {
     fetchRecipesData();
   }, [router]);
 
-  // ── Refresh user from backend ──
+  // Refresh user from backend 
   async function refreshUser() {
     try {
       const freshUser = await getMe();
@@ -114,7 +131,7 @@ export default function ProfilePage() {
     }
   }
 
-  // ── Handlers ──
+  // Handlers 
   async function handleUpdateProfile(e) {
     e.preventDefault();
     if (!editName.trim() || !editEmail.trim()) {
@@ -179,6 +196,49 @@ export default function ProfilePage() {
     } finally {
       setDeleting(false);
       setShowDeleteConfirm(false);
+    }
+  }
+
+  // ── Admin User Management Handlers ──
+  async function handleRoleChange(userId, newRole) {
+    if (userId === user?._id) {
+      if (!confirm("⚠️ Are you sure you want to change your own role? This will remove your admin access and restrict features.")) {
+        return;
+      }
+    }
+    try {
+      setUpdatingUserRole(userId);
+      await updateUserRole(userId, newRole);
+      setAllUsers((prev) =>
+        prev.map((u) => (u._id === userId ? { ...u, role: newRole } : u))
+      );
+      showToast("✅ User role updated successfully!");
+      if (userId === user?._id) {
+        await refreshUser();
+      }
+    } catch (err) {
+      showToast(`❌ ${err.message}`);
+    } finally {
+      setUpdatingUserRole(null);
+    }
+  }
+
+  async function handleDeleteUser(userId) {
+    if (userId === user?._id) {
+      showToast("❌ You cannot delete your own account from here. Use the Danger Zone tab.");
+      return;
+    }
+    if (confirm("⚠️ Are you sure you want to delete this user? This action is permanent and cannot be undone!")) {
+      try {
+        setDeletingUser(userId);
+        await adminDeleteUser(userId);
+        setAllUsers((prev) => prev.filter((u) => u._id !== userId));
+        showToast("🗑️ User deleted successfully.");
+      } catch (err) {
+        showToast(`❌ ${err.message}`);
+      } finally {
+        setDeletingUser(null);
+      }
     }
   }
 
@@ -249,7 +309,10 @@ export default function ProfilePage() {
     { id: "profile", label: "My Profile", icon: "👤" },
     { id: "recipes", label: "My Recipes", icon: "📖" },
     ...(user?.role === "admin"
-      ? [{ id: "all-recipes", label: "All Recipes", icon: "🌐" }]
+      ? [
+          { id: "all-recipes", label: "All Recipes", icon: "🌐" },
+          { id: "all-users", label: "Manage Users", icon: "👥" },
+        ]
       : []),
     { id: "security", label: "Security", icon: "🔒" },
     { id: "danger", label: "Account", icon: "⚙️" },
@@ -295,24 +358,18 @@ export default function ProfilePage() {
           </span>
 
           <div className="flex gap-10 mt-6">
-            {[
-              { val: myRecipes.length, lbl: "Recipes" },
-              { val: "4.8", lbl: "Avg Rating" },
-              { val: "127", lbl: "Saves" },
-            ].map((s) => (
-              <div key={s.lbl} className="text-center">
-                <div className="font-playfair text-3xl text-white">{s.val}</div>
-                <div className="text-white/50 text-xs uppercase tracking-widest mt-1">
-                  {s.lbl}
-                </div>
+            <div className="text-center">
+              <div className="font-playfair text-3xl text-white">{myRecipes.length}</div>
+              <div className="text-white/50 text-xs uppercase tracking-widest mt-1">
+                Recipes
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="max-w-3xl mx-auto px-6 -mt-6 relative z-10">
+      <div className="max-w-[870px] mx-auto px-6 -mt-6 relative z-10">
         <div className="bg-white rounded-2xl shadow-xl shadow-black/5 border border-parchment overflow-hidden">
           {/* Tab Buttons */}
           <div className="flex border-b border-parchment overflow-x-auto">
@@ -552,6 +609,160 @@ export default function ProfilePage() {
                     {adminSearch && (
                       <button
                         onClick={() => setAdminSearch("")}
+                        className="mt-3 text-xs text-terracotta hover:underline"
+                      >
+                        Clear search
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* TAB: Manage Users (Admin Only) */}
+          {activeTab === "all-users" && user?.role === "admin" && (
+            <div className="p-8 animate-[fadeIn_0.3s_ease]">
+              <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-terracotta/10 flex items-center justify-center text-lg">
+                    👥
+                  </div>
+                  <div>
+                    <h3 className="font-playfair text-xl text-ink">
+                      Manage Users
+                    </h3>
+                    <p className="text-xs text-muted">
+                      Search and manage user roles or remove accounts (Admin Only)
+                    </p>
+                  </div>
+                </div>
+
+                {/* Search Users bar */}
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm pointer-events-none">
+                    🔍
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Search users…"
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    className="pl-9 pr-4 py-2 rounded-xl border-[1.5px] border-parchment bg-cream text-ink text-sm
+                               focus:border-terracotta focus:shadow-[0_0_0_3px_rgba(196,98,45,0.12)] focus:bg-white
+                               outline-none transition-all duration-300 w-52"
+                  />
+                  {userSearch && (
+                    <button
+                      onClick={() => setUserSearch("")}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink transition-colors text-xs"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {(() => {
+                const filtered = allUsers.filter(
+                  (u) =>
+                    (u.name || "").toLowerCase().includes(userSearch.toLowerCase()) ||
+                    (u.email || "").toLowerCase().includes(userSearch.toLowerCase())
+                );
+                return filtered.length > 0 ? (
+                  <>
+                    {userSearch && (
+                      <p className="text-xs text-muted mb-3">
+                        Showing {filtered.length} of {allUsers.length} users
+                      </p>
+                    )}
+                    <div className="overflow-x-auto border border-parchment rounded-xl">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-cream border-b border-parchment text-xs font-semibold uppercase tracking-wider text-muted">
+                            <th className="px-6 py-4">User</th>
+                            <th className="px-6 py-4">Role</th>
+                            <th className="px-6 py-4 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-parchment text-sm">
+                          {filtered.map((uItem) => {
+                            const uInitials = (uItem.name || "U")
+                              .split(" ")
+                              .map((w) => w[0])
+                              .join("")
+                              .toUpperCase()
+                              .slice(0, 2);
+                            return (
+                              <tr key={uItem._id || uItem.id} className="hover:bg-cream/40 transition-colors">
+                                <td className="px-6 py-4 flex items-center gap-3">
+                                  <div className="w-10 h-10 rounded-full bg-terracotta/10 text-terracotta flex items-center justify-center font-semibold text-sm">
+                                    {uInitials}
+                                  </div>
+                                  <div>
+                                    <div className="font-medium text-ink flex items-center gap-1.5">
+                                      {uItem.name}
+                                      {uItem._id === user?._id && (
+                                        <span className="text-[0.65rem] bg-terracotta/20 text-terracotta px-1.5 py-0.5 rounded-md font-semibold uppercase tracking-wider">
+                                          You
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-xs text-muted">{uItem.email}</div>
+                                  </div>
+                                </td>
+                                <td className="px-6 py-4">
+                                  <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wider
+                                    ${
+                                      uItem.role === "admin"
+                                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                        : "bg-gray-50 text-gray-600 border border-gray-200"
+                                    }`}>
+                                    {uItem.role || "user"}
+                                  </span>
+                                </td>
+                                <td className="px-6 py-4 text-right">
+                                  <div className="flex items-center justify-end gap-2">
+                                    {/* Role toggle */}
+                                    <select
+                                      value={uItem.role || "user"}
+                                      disabled={updatingUserRole === uItem._id}
+                                      onChange={(e) => handleRoleChange(uItem._id, e.target.value)}
+                                      className="px-2 py-1.5 bg-white border border-parchment rounded-lg text-xs text-ink outline-none focus:border-terracotta transition-colors cursor-pointer"
+                                    >
+                                      <option value="user">User</option>
+                                      <option value="admin">Admin</option>
+                                    </select>
+
+                                    {/* Delete User */}
+                                    <button
+                                      disabled={deletingUser === uItem._id || uItem._id === user?._id}
+                                      onClick={() => handleDeleteUser(uItem._id)}
+                                      className="p-1.5 text-muted hover:text-red-600 disabled:opacity-30 rounded-lg hover:bg-red-50/50 transition-all duration-300"
+                                      title={uItem._id === user?._id ? "You cannot delete yourself" : "Delete User"}
+                                    >
+                                      🗑️
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-center py-12">
+                    <div className="text-5xl mb-4">🔍</div>
+                    <p className="text-muted text-sm">
+                      {userSearch
+                        ? `No users match "${userSearch}"`
+                        : "No users registered in the system."}
+                    </p>
+                    {userSearch && (
+                      <button
+                        onClick={() => setUserSearch("")}
                         className="mt-3 text-xs text-terracotta hover:underline"
                       >
                         Clear search
