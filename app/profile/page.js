@@ -14,6 +14,9 @@ import {
   getAllUsers,
   updateUserRole,
   adminDeleteUser,
+  getCategories,
+  createCategory,
+  deleteCategory,
 } from "@/lib/api";
 import RecipeCard from "@/components/RecipeCard";
 import Footer from "@/components/Footer";
@@ -48,6 +51,14 @@ export default function ProfilePage() {
   const [userSearch, setUserSearch] = useState("");
   const [updatingUserRole, setUpdatingUserRole] = useState(null);
   const [deletingUser, setDeletingUser] = useState(null);
+
+  // ── Admin Category Management state ──
+  const [categories, setCategories] = useState([]);
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatEmoji, setNewCatEmoji] = useState("");
+  const [newCatImg, setNewCatImg] = useState("");
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const [deletingCategory, setDeletingCategory] = useState(null);
 
   // ── Fetch user on mount ──
   useEffect(() => {
@@ -105,6 +116,14 @@ export default function ProfilePage() {
             setAllUsers(usersData || []);
           } catch (err) {
             console.warn("Failed to fetch all users:", err);
+          }
+
+          // Fetch all categories
+          try {
+            const catsData = await getCategories();
+            setCategories(catsData || []);
+          } catch (err) {
+            console.warn("Failed to fetch all categories:", err);
           }
         }
       } catch (err) {
@@ -242,6 +261,47 @@ export default function ProfilePage() {
     }
   }
 
+  // ── Admin Category Management Handlers ──
+  async function handleCreateCategory(e) {
+    e.preventDefault();
+    if (!newCatName.trim()) {
+      showToast("⚠️ Name is required.");
+      return;
+    }
+    try {
+      setCreatingCategory(true);
+      const created = await createCategory(
+        newCatName.trim(),
+        newCatEmoji.trim(),
+        newCatImg.trim()
+      );
+      setCategories((prev) => [...prev, created]);
+      setNewCatName("");
+      setNewCatEmoji("");
+      setNewCatImg("");
+      showToast("🎉 Category created successfully!");
+    } catch (err) {
+      showToast(`❌ ${err.message}`);
+    } finally {
+      setCreatingCategory(false);
+    }
+  }
+
+  async function handleDeleteCategory(catId) {
+    if (confirm("⚠️ Are you sure you want to delete this category? This cannot be undone!")) {
+      try {
+        setDeletingCategory(catId);
+        await deleteCategory(catId);
+        setCategories((prev) => prev.filter((c) => c._id !== catId));
+        showToast("🗑️ Category deleted successfully.");
+      } catch (err) {
+        showToast(`❌ ${err.message}`);
+      } finally {
+        setDeletingCategory(null);
+      }
+    }
+  }
+
   if (loading)
     return (
       <>
@@ -312,6 +372,7 @@ export default function ProfilePage() {
       ? [
           { id: "all-recipes", label: "All Recipes", icon: "🌐" },
           { id: "all-users", label: "Manage Users", icon: "👥" },
+          { id: "categories", label: "Categories", icon: "📁" },
         ]
       : []),
     { id: "security", label: "Security", icon: "🔒" },
@@ -369,7 +430,7 @@ export default function ProfilePage() {
       </div>
 
       {/* Tabs */}
-      <div className="max-w-[870px] mx-auto px-6 -mt-6 relative z-10">
+      <div className="max-w-[1010px] mx-auto px-6 -mt-6 relative z-10">
         <div className="bg-white rounded-2xl shadow-xl shadow-black/5 border border-parchment overflow-hidden">
           {/* Tab Buttons */}
           <div className="flex border-b border-parchment overflow-x-auto">
@@ -771,6 +832,130 @@ export default function ProfilePage() {
                   </div>
                 );
               })()}
+            </div>
+          )}
+
+          {/* TAB: Manage Categories (Admin Only) */}
+          {activeTab === "categories" && user?.role === "admin" && (
+            <div className="p-8 animate-[fadeIn_0.3s_ease]">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-full bg-terracotta/10 flex items-center justify-center text-lg">
+                  📁
+                </div>
+                <div>
+                  <h3 className="font-playfair text-xl text-ink">
+                    Manage Categories
+                  </h3>
+                  <p className="text-xs text-muted">
+                    Create and delete global recipe categories (Admin Only)
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {/* Column 1: Add Category Form */}
+                <div className="md:col-span-1">
+                  <div className="bg-cream/40 p-6 rounded-2xl border border-parchment shadow-sm sticky top-4">
+                    <h4 className="font-playfair text-lg text-ink mb-4 pb-2 border-b border-parchment">
+                      Add Category
+                    </h4>
+                    <form onSubmit={handleCreateCategory} className="space-y-4">
+                      <div>
+                        <label className={labelClass}>Category Name</label>
+                        <input
+                          type="text"
+                          className={inputClass}
+                          placeholder="e.g. Mexican"
+                          value={newCatName}
+                          onChange={(e) => setNewCatName(e.target.value)}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>Emoji</label>
+                        <input
+                          type="text"
+                          className={inputClass}
+                          placeholder="e.g. 🌮"
+                          maxLength={4}
+                          value={newCatEmoji}
+                          onChange={(e) => setNewCatEmoji(e.target.value)}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>Image URL</label>
+                        <input
+                          type="url"
+                          className={inputClass}
+                          placeholder="https://images.unsplash.com/..."
+                          value={newCatImg}
+                          onChange={(e) => setNewCatImg(e.target.value)}
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={creatingCategory}
+                        className="w-full py-3 bg-terracotta text-white rounded-xl font-medium text-sm
+                                 hover:bg-burnt transition-all duration-300 disabled:opacity-50
+                                 shadow-md shadow-terracotta/20 mt-2"
+                      >
+                        {creatingCategory ? "Creating…" : "✨ Create Category"}
+                      </button>
+                    </form>
+                  </div>
+                </div>
+
+                {/* Column 2: Existing Categories list */}
+                <div className="md:col-span-2">
+                  <h4 className="font-playfair text-lg text-ink mb-4">
+                    Active Categories ({categories.length})
+                  </h4>
+
+                  {categories.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[550px] overflow-y-auto pr-2">
+                      {categories.map((cat) => (
+                        <div
+                          key={cat._id || cat.id}
+                          className="group relative rounded-xl border border-parchment bg-white shadow-sm overflow-hidden hover:shadow-md transition-all duration-300"
+                        >
+                          <div className="relative h-28 w-full bg-cream animate-fade-in">
+                            {cat.img ? (
+                              <img
+                                src={cat.img}
+                                alt={cat.name}
+                                className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                              />
+                            ) : (
+                              <div className="h-full w-full flex items-center justify-center text-muted text-xs">
+                                No Image
+                              </div>
+                            )}
+                            <div className="absolute top-2.5 right-2.5 bg-white/90 backdrop-blur-sm rounded-full w-8 h-8 flex items-center justify-center shadow-sm text-base">
+                              {cat.emoji}
+                            </div>
+                          </div>
+                          
+                          <div className="flex justify-between items-center p-3.5 bg-cream/20">
+                            <span className="font-medium text-sm text-ink">{cat.name}</span>
+                            <button
+                              disabled={deletingCategory === cat._id}
+                              onClick={() => handleDeleteCategory(cat._id || cat.id)}
+                              className="p-1.5 text-muted hover:text-red-600 disabled:opacity-40 rounded-lg hover:bg-red-50/80 transition-colors"
+                              title="Delete Category"
+                            >
+                              {deletingCategory === cat._id ? "⏳" : "🗑️"}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 border border-dashed border-parchment rounded-2xl bg-cream/10">
+                      <div className="text-5xl mb-3">📁</div>
+                      <p className="text-muted text-sm">No categories loaded yet.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           )}
 
